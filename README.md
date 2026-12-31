@@ -1,72 +1,101 @@
-# Subscription-system
-# Subscription API
+# vary
 
-A TypeScript REST API with SQLite persistence for subscription plan and subscriber management. This starter provides management endpoints only; it does not charge customers or integrate with a payment provider.
+[![NPM Version][npm-image]][npm-url]
+[![NPM Downloads][downloads-image]][downloads-url]
+[![Node.js Version][node-version-image]][node-version-url]
+[![Build Status][travis-image]][travis-url]
+[![Test Coverage][coveralls-image]][coveralls-url]
 
-## Requirements
+Manipulate the HTTP Vary header
 
-- Node.js 20.19+ (tested with Node.js 24)
-- npm
+## Installation
 
-## Run locally
+This is a [Node.js](https://nodejs.org/en/) module available through the
+[npm registry](https://www.npmjs.com/). Installation is done using the
+[`npm install` command](https://docs.npmjs.com/getting-started/installing-npm-packages-locally): 
 
-```powershell
-npm install
-npm run dev
+```sh
+$ npm install vary
 ```
 
-The API listens on `http://localhost:3000` by default. Set `PORT` to choose another port. SQLite creates `data/subscriptions.db` automatically.
+## API
 
-## Endpoints
+<!-- eslint-disable no-unused-vars -->
 
-### Plans
-
-- `GET /api/plans` — list plans
-- `POST /api/plans` — create a plan
-- `GET /api/plans/:id` — get a plan
-- `PUT /api/plans/:id` — replace a plan
-- `DELETE /api/plans/:id` — delete a plan; returns `409` if subscriptions reference it
-
-Example plan body:
-
-```json
-{
-  "name": "Standard",
-  "description": "Standard access",
-  "priceCents": 1200,
-  "billingInterval": "monthly",
-  "active": true
-}
+```js
+var vary = require('vary')
 ```
 
-Prices are integer minor units (for example, `1200` means `$12.00` for a USD-based client). `billingInterval` is `monthly` or `yearly`.
+### vary(res, field)
 
-### Subscriptions
+Adds the given header `field` to the `Vary` response header of `res`.
+This can be a string of a single field, a string of a valid `Vary`
+header, or an array of multiple fields.
 
-- `GET /api/subscriptions` — list subscriptions; optional `?status=active|canceled|expired`
-- `POST /api/subscriptions` — create a subscription
-- `GET /api/subscriptions/:id` — get a subscription
-- `PATCH /api/subscriptions/:id` — update supplied fields
-- `DELETE /api/subscriptions/:id` — delete a subscription record
+This will append the header if not already listed, otherwise leaves
+it listed in the current location.
 
-Example subscription body:
+<!-- eslint-disable no-undef -->
 
-```json
-{
-  "planId": 1,
-  "customerName": "Ada Lovelace",
-  "customerEmail": "ada@example.com",
-  "startDate": "2026-01-15",
-  "endDate": null,
-  "status": "active"
-}
+```js
+// Append "Origin" to the Vary header of the response
+vary(res, 'Origin')
 ```
 
-Dates use `YYYY-MM-DD`; `endDate` must not precede `startDate`. New subscriptions require an active plan. Status values are `active`, `canceled`, or `expired`.
+### vary.append(header, field)
 
-## Verify
+Adds the given header `field` to the `Vary` response header string `header`.
+This can be a string of a single field, a string of a valid `Vary` header,
+or an array of multiple fields.
 
-```powershell
-npm test
-npm run build
+This will append the header if not already listed, otherwise leaves
+it listed in the current location. The new header string is returned.
+
+<!-- eslint-disable no-undef -->
+
+```js
+// Get header string appending "Origin" to "Accept, User-Agent"
+vary.append('Accept, User-Agent', 'Origin')
 ```
+
+## Examples
+
+### Updating the Vary header when content is based on it
+
+```js
+var http = require('http')
+var vary = require('vary')
+
+http.createServer(function onRequest (req, res) {
+  // about to user-agent sniff
+  vary(res, 'User-Agent')
+
+  var ua = req.headers['user-agent'] || ''
+  var isMobile = /mobi|android|touch|mini/i.test(ua)
+
+  // serve site, depending on isMobile
+  res.setHeader('Content-Type', 'text/html')
+  res.end('You are (probably) ' + (isMobile ? '' : 'not ') + 'a mobile user')
+})
+```
+
+## Testing
+
+```sh
+$ npm test
+```
+
+## License
+
+[MIT](LICENSE)
+
+[npm-image]: https://img.shields.io/npm/v/vary.svg
+[npm-url]: https://npmjs.org/package/vary
+[node-version-image]: https://img.shields.io/node/v/vary.svg
+[node-version-url]: https://nodejs.org/en/download
+[travis-image]: https://img.shields.io/travis/jshttp/vary/master.svg
+[travis-url]: https://travis-ci.org/jshttp/vary
+[coveralls-image]: https://img.shields.io/coveralls/jshttp/vary/master.svg
+[coveralls-url]: https://coveralls.io/r/jshttp/vary
+[downloads-image]: https://img.shields.io/npm/dm/vary.svg
+[downloads-url]: https://npmjs.org/package/vary
